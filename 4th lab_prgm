@@ -1,0 +1,238 @@
+Write a program that implements a binomial queue with
+(i)insert
+(ii)find-min
+(iii)delete-min and
+(iv)merge.
+After each operation, print the list of binomial trees with their orders.
+
+
+
+
+class BinomialNode:
+    def __init__(self, key):
+        self.key = key
+        self.degree = 0
+        self.parent = None
+        self.child = None
+        self.sibling = None
+
+
+class BinomialQueue:
+    def __init__(self):
+        self.head = None
+
+    # Merge root lists according to degree
+    def merge_roots(self, h1, h2):
+        dummy = BinomialNode(-1)
+        tail = dummy
+
+        while h1 and h2:
+            if h1.degree <= h2.degree:
+                tail.sibling = h1
+                h1 = h1.sibling
+            else:
+                tail.sibling = h2
+                h2 = h2.sibling
+
+            tail = tail.sibling
+
+        tail.sibling = h1 if h1 else h2
+        return dummy.sibling
+
+    # Link two binomial trees of same degree
+    def link(self, y, z):
+        y.parent = z
+        y.sibling = z.child
+        z.child = y
+        z.degree += 1
+
+    # Union of two binomial queues
+    def union(self, h2):
+        self.head = self.merge_roots(self.head, h2.head)
+
+        if self.head is None:
+            return
+
+        prev = None
+        curr = self.head
+        next_node = curr.sibling
+
+        while next_node:
+            if (curr.degree != next_node.degree or
+                (next_node.sibling and
+                 next_node.sibling.degree == curr.degree)):
+
+                prev = curr
+                curr = next_node
+
+            elif curr.key <= next_node.key:
+                curr.sibling = next_node.sibling
+                self.link(next_node, curr)
+
+            else:
+                if prev is None:
+                    self.head = next_node
+                else:
+                    prev.sibling = next_node
+
+                self.link(curr, next_node)
+                curr = next_node
+
+            next_node = curr.sibling
+
+    # Insert operation
+    def insert(self, key):
+        new_queue = BinomialQueue()
+        node = BinomialNode(key)
+        new_queue.head = node
+        self.union(new_queue)
+
+    # Find minimum
+    def find_min(self):
+        if self.head is None:
+            return None
+
+        minimum = float('inf')
+        curr = self.head
+
+        while curr:
+            minimum = min(minimum, curr.key)
+            curr = curr.sibling
+
+        return minimum
+
+    # Delete minimum
+    def delete_min(self):
+        if self.head is None:
+            print("Queue is empty!")
+            return None
+
+        # Find minimum root
+        prev_min = None
+        min_node = self.head
+        prev = None
+        curr = self.head
+
+        while curr:
+            if curr.key < min_node.key:
+                min_node = curr
+                prev_min = prev
+
+            prev = curr
+            curr = curr.sibling
+
+        # Remove minimum root
+        if prev_min is None:
+            self.head = min_node.sibling
+        else:
+            prev_min.sibling = min_node.sibling
+
+        # Reverse child list
+        child = min_node.child
+        new_head = None
+
+        while child:
+            next_child = child.sibling
+            child.sibling = new_head
+            child.parent = None
+            new_head = child
+            child = next_child
+
+        # Merge remaining queue with children
+        new_queue = BinomialQueue()
+        new_queue.head = new_head
+        self.union(new_queue)
+
+        return min_node.key
+
+    # Merge two queues
+    def merge(self, other):
+        self.union(other)
+        other.head = None
+
+    # Print binomial trees
+    def display_tree(self, node, level=0):
+        if node is None:
+            return
+
+        print("  " * level + str(node.key))
+
+        child = node.child
+        while child:
+            self.display_tree(child, level + 1)
+            child = child.sibling
+
+    def display(self):
+        if self.head is None:
+            print("Binomial Queue is empty!")
+            return
+
+        print("\nBinomial Trees:")
+        curr = self.head
+
+        while curr:
+            print("\nB" + str(curr.degree) + " Tree:")
+            self.display_tree(curr)
+            curr = curr.sibling
+
+
+# Main program
+q = BinomialQueue()
+
+while True:
+    print("\n===== BINOMIAL QUEUE =====")
+    print("1. Insert")
+    print("2. Find Minimum")
+    print("3. Delete Minimum")
+    print("4. Merge")
+    print("5. Display")
+    print("6. Exit")
+
+    choice = int(input("Enter your choice: "))
+
+    if choice == 1:
+        key = int(input("Enter element: "))
+        q.insert(key)
+        print("Element inserted.")
+        q.display()
+
+    elif choice == 2:
+        minimum = q.find_min()
+        if minimum is None:
+            print("Queue is empty!")
+        else:
+            print("Minimum element:", minimum)
+        q.display()
+
+    elif choice == 3:
+        deleted = q.delete_min()
+        if deleted is not None:
+            print("Deleted minimum:", deleted)
+        q.display()
+
+    elif choice == 4:
+        other = BinomialQueue()
+
+        n = int(input("Enter number of elements in second queue: "))
+
+        for i in range(n):
+            value = int(input("Enter element: "))
+            other.insert(value)
+
+        print("\nSecond Queue:")
+        other.display()
+
+        q.merge(other)
+
+        print("\nQueues merged successfully!")
+        q.display()
+
+    elif choice == 5:
+        q.display()
+
+    elif choice == 6:
+        print("Exiting program...")
+        break
+
+    else:
+        print("Invalid choice!")
